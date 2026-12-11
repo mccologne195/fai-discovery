@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ t("batch.title") }}{% endblock %}
+{% block content %}
+  <h1>{{ t("batch.heading", count=rows|length) }}</h1>
+
+  {% if started %}
+    <p>{{ t("batch.started", hostnames=started|join(", ")) }}</p>
+  {% endif %}
+  {% if profile_error %}
+    <p class="error">{{ profile_error }}</p>
+  {% endif %}
+  {% if form_error %}
+    <p class="error">{{ form_error }}</p>
+  {% endif %}
+
+  {% if rows %}
+  <form method="post" action="{{ url_for('admin.approve_batch_submit') }}" class="approve-form batch-form" id="batch-approve">
+    <label for="profile">{{ t("approve.profile_label") }}</label>
+    <select id="profile" name="profile" required>
+      <option value="" disabled{% if not selected_profile %} selected{% endif %}>{{ t("approve.profile_placeholder") }}</option>
+      {% for profile in profiles %}
+      <option value="{{ profile.name }}"{% if profile.name == selected_profile %} selected{% endif %}>{{ profile.name }}</option>
+      {% endfor %}
+    </select>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="reboot" name="reboot"{% if options.reboot %} checked{% endif %}>
+      <label for="reboot">{{ t("approve.reboot_label") }}</label>
+    </div>
+    <p class="hint">{{ t("approve.reboot_hint") }}</p>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="verbose" name="verbose"{% if options.verbose %} checked{% endif %}>
+      <label for="verbose">{{ t("approve.verbose_label") }}</label>
+    </div>
+    <p class="hint">{{ t("approve.verbose_hint") }}</p>
+
+    {% if type_prefixes or location_prefixes %}
+    <div class="hostname-assist">
+      <p class="hint">{{ t("batch.prefix_hint") }}</p>
+      <div class="hostname-assist-row">
+        {% if type_prefixes %}
+        <select id="type-prefix-select">
+          {% for prefix in type_prefixes %}
+          <option value="{{ prefix.slug }}">{{ prefix.code }} – {{ prefix.label }}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
+        {% if location_prefixes %}
+        <select id="location-prefix-select">
+          {% for prefix in location_prefixes %}
+          <option value="{{ prefix.slug }}">{{ prefix.code }} – {{ prefix.label }}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
+        <button type="button" class="button-small" id="apply-prefix">{{ t("batch.apply_prefix") }}</button>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="progress-table-wrap">
+      <table class="history-table batch-table">
+        <thead>
+          <tr><th>{{ t("batch.device_column") }}</th><th>{{ t("approve.hostname_label") }}</th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>
+              <div class="device-mac">{{ row.device.mac }}</div>
+              <div class="device-meta">
+                {%- if row.device.serial %}Serial {{ row.device.serial }} · {% endif -%}
+                {{ row.device.cpu }} · {{ row.device.ram }} GB RAM · {{ row.device.disk }}
+                {%- if row.device.firmware %} · {{ row.device.firmware|upper }}{% endif -%}
+              </div>
+              <input type="hidden" name="mac" value="{{ row.device.mac }}">
+            </td>
+            <td>
+              <input type="text" name="hostname" value="{{ row.hostname }}" data-suffix="{{ row.suffix }}"
+                     data-mac="{{ row.device.mac }}" aria-label="{{ t('approve.hostname_label') }} {{ row.device.mac }}" required>
+              {% if row.error %}<p class="error">{{ row.error }}</p>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">{{ t("approve.hostname_hint") }}</p>
+
+    <div class="batch-actions">
+      <button type="submit" class="button">{{ t("batch.submit_button") }} ({{ rows|length }})</button>
+      <a href="{{ url_for('admin.dashboard') }}">{{ t("batch.cancel") }}</a>
+    </div>
+  </form>
+
+  <script>
+    (function () {
+      var inputs = Array.from(document.querySelectorAll('#batch-approve input[name="hostname"]'));
+      var apply = document.getElementById('apply-prefix');
+      if (apply) {
+        apply.addEventListener('click', function () {
+          var type = document.getElementById('type-prefix-select');
+          var location = document.getElementById('location-prefix-select');
+          inputs.forEach(function (input) {
+            input.value = [type && type.value, location && location.value, input.dataset.suffix]
+              .filter(Boolean).join('-');
+          });
+        });
+      }
+
+      document.getElementById('batch-approve').addEventListener('submit', function (event) {
+        var list = inputs.map(function (input) { return input.value + '  (' + input.dataset.mac + ')'; });
+        if (!confirm({{ t("batch.confirm")|tojson }} + '\n\n' + list.join('\n'))) {
+          event.preventDefault();
+        }
+      });
+    })();
+  </script>
+  {% else %}
+  <p><a href="{{ url_for('admin.dashboard') }}">{{ t("nav.dashboard") }}</a></p>
+  {% endif %}
+{% endblock %}

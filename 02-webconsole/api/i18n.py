@@ -51,6 +51,46 @@ TRANSLATIONS = {
             "sessions are not interrupted immediately by this."
         ),
     },
+    "batch.select_label": {"de": "Auswählen", "en": "Select"},
+    "batch.select_all": {"de": "Alle auswählen", "en": "Select all"},
+    "batch.button": {"de": "Gemeinsam installieren", "en": "Install together"},
+    "batch.hint": {
+        "de": "Ab zwei angekreuzten Geräten: gleiche Einstellungen für alle, nur der Hostname je Gerät.",
+        "en": "Tick two or more devices: same settings for all, only the hostname differs.",
+    },
+    "batch.title": {"de": "Sammelfreigabe – fai-discovery", "en": "Batch approval – fai-discovery"},
+    "batch.heading": {"de": "Sammelfreigabe: {count} Geräte", "en": "Batch approval: {count} devices"},
+    "batch.prefix_hint": {
+        "de": "Setzt alle Hostnamen neu aus Typ, Standort und Seriennummer (bzw. UUID) zusammen.",
+        "en": "Rebuilds all hostnames from type, location and serial number (or UUID).",
+    },
+    "batch.apply_prefix": {"de": "Auf alle Namen anwenden", "en": "Apply to all names"},
+    "batch.device_column": {"de": "Gerät", "en": "Device"},
+    "batch.submit_button": {"de": "Installationen starten", "en": "Start installations"},
+    "batch.confirm": {
+        "de": "Diese Geräte jetzt installieren? Die Festplatten werden überschrieben.",
+        "en": "Install these devices now? Their disks will be overwritten.",
+    },
+    "batch.cancel": {"de": "Abbrechen", "en": "Cancel"},
+    "batch.started": {"de": "Bereits freigegeben: {hostnames}", "en": "Already approved: {hostnames}"},
+    "batch.error_invalid_request": {"de": "Ungültige Anfrage", "en": "Invalid request"},
+    "batch.error_not_waiting": {
+        "de": "Mindestens ein Gerät wartet nicht mehr auf Freigabe. Es wurde nichts gestartet.",
+        "en": "At least one device is no longer waiting. Nothing was started.",
+    },
+    "batch.error_invalid_form": {
+        "de": "Bitte Profil und Hostnamen prüfen. Es wurde nichts gestartet.",
+        "en": "Please check profile and hostnames. Nothing was started.",
+    },
+    "batch.error_hostname_invalid": {
+        "de": "Ungültiger Hostname (Kleinbuchstaben, Ziffern, Bindestrich)",
+        "en": "Invalid hostname (lowercase letters, digits, hyphen)",
+    },
+    "batch.error_hostname_duplicate": {"de": "Hostname doppelt vergeben", "en": "Duplicate hostname"},
+    "batch.error_some_failed": {
+        "de": "Nicht alle Geräte konnten freigegeben werden.",
+        "en": "Not all devices could be approved.",
+    },
     "dashboard.discard_button": {"de": "Stop/Löschen", "en": "Stop/Delete"},
     "dashboard.empty": {
         "de": "Aktuell wartet kein Gerät auf Freigabe.",

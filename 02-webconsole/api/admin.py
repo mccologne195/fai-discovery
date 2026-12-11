@@ -122,6 +122,135 @@ def approve_submit(username, mac):
     return redirect(url_for("admin.dashboard"))
 
 
+def _waiting_device(mac):
+    device = storage.get_device(mac)
+    if device is None or device["status"] != "waiting":
+        return None
+    return device
+
+
+def _suggested_hostname(device):
+    suffix = chboot.suggest_hostname_fragment(device.get("serial")) or (
+        chboot.suggest_hostname_fragment_from_uuid(device.get("uuid"))
+    )
+    return suffix or ""
+
+
+def _render_batch(rows, status=200, form_error=None, started=(), selected_profile=None, options=None):
+    try:
+        profile_list = profiles.load_profiles(profiles.profile_path())
+        profile_error = None
+    except OSError:
+        profile_list = []
+        profile_error = i18n.t("approve.error_profile_unreadable", path=profiles.profile_path())
+
+    return (
+        render_template(
+            "approve_batch.html",
+            rows=rows,
+            profiles=profile_list,
+            selected_profile=selected_profile or profiles.load_default_profile(profiles.profile_path()),
+            profile_error=profile_error,
+            form_error=form_error,
+            started=started,
+            options=options or {"reboot": False, "verbose": True},
+            type_prefixes=prefixes.load_type_prefixes(),
+            location_prefixes=prefixes.load_location_prefixes(),
+        ),
+        status,
+    )
+
+
+def _batch_row(device, hostname, error=None):
+    return {
+        "device": device,
+        "hostname": hostname,
+        "suffix": _suggested_hostname(device),
+        "error": error,
+    }
+
+
+@bp.route("/approve-batch", methods=["GET"])
+@require_auth
+def approve_batch_form(username):
+    macs = dict.fromkeys(chboot.normalize_mac(m) for m in request.args.getlist("mac"))
+    devices = [d for d in (_waiting_device(m) for m in macs if m) if d]
+    if not devices:
+        return redirect(url_for("admin.dashboard"))
+    return _render_batch(
+        [_batch_row(d, d.get("previous_hostname") or _suggested_hostname(d)) for d in devices]
+    )
+
+
+@bp.route("/approve-batch", methods=["POST"])
+@require_auth
+def approve_batch_submit(username):
+    macs = [chboot.normalize_mac(m) for m in request.form.getlist("mac")]
+    hostnames = [h.strip() for h in request.form.getlist("hostname")]
+    if not macs or None in macs or len(set(macs)) != len(macs) or len(macs) != len(hostnames):
+        return i18n.t("batch.error_invalid_request"), 400
+
+    # Erst alles prüfen, dann starten: bei einem Fehler wird kein Gerät angefasst.
+    devices = [_waiting_device(m) for m in macs]
+    if None in devices:
+        still_waiting = [_batch_row(d, h) for d, h in zip(devices, hostnames) if d]
+        return _render_batch(still_waiting, 409, form_error=i18n.t("batch.error_not_waiting"))
+
+    profile_name = request.form.get("profile", "")
+    options = {
+        "reboot": request.form.get("reboot") == "on",
+        "verbose": request.form.get("verbose") == "on",
+    }
+    try:
+        profile_list = profiles.load_profiles(profiles.profile_path())
+    except OSError:
+        profile_list = []
+    matching = [p for p in profile_list if p["name"] == profile_name]
+
+    rows = []
+    for device, hostname in zip(devices, hostnames):
+        error = None
+        if not chboot.HOSTNAME_RE.fullmatch(hostname):
+            error = i18n.t("batch.error_hostname_invalid")
+        elif hostnames.count(hostname) > 1:
+            error = i18n.t("batch.error_hostname_duplicate")
+        rows.append(_batch_row(device, hostname, error))
+
+    if not matching or any(row["error"] for row in rows):
+        return _render_batch(
+            rows,
+            400,
+            form_error=i18n.t("batch.error_invalid_form"),
+            selected_profile=profile_name,
+            options=options,
+        )
+
+    started, failed = [], []
+    for device, hostname in zip(devices, hostnames):
+        # _EFI-Klassen hängen an der Firmware und werden je Gerät bestimmt.
+        classes = diskconfig.classes_with_efi_variants(
+            matching[0]["classes"], device.get("firmware") or ""
+        )
+        ok, output = chboot.run_fai_chboot(device["mac"], classes, **options)
+        if ok:
+            storage.approve_device(device["mac"], hostname, classes, username)
+            started.append(hostname)
+        else:
+            error = i18n.t("approve.error_chboot_failed", detail=output)
+            failed.append(_batch_row(device, hostname, error))
+
+    if failed:
+        return _render_batch(
+            failed,
+            502,
+            form_error=i18n.t("batch.error_some_failed"),
+            started=started,
+            selected_profile=profile_name,
+            options=options,
+        )
+    return redirect(url_for("admin.dashboard"))
+
+
 @bp.route("/history", methods=["GET"])
 @require_auth
 def history(username):

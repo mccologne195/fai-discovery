@@ -4,10 +4,23 @@
   <h1>{{ t("dashboard.heading") }}</h1>
   <input type="text" id="search" class="search" placeholder="{{ t('dashboard.search_placeholder') }}">
 
+  <form method="get" action="{{ url_for('admin.approve_batch_form') }}" id="batch-form" class="batch-bar" hidden>
+    <label><input type="checkbox" id="batch-all"> {{ t("batch.select_all") }}</label>
+    <button type="submit" class="button" id="batch-button" disabled>{{ t("batch.button") }} (<span id="batch-count">0</span>)</button>
+    <span class="hint">{{ t("batch.hint") }}</span>
+  </form>
+
   <div class="cards" id="device-cards">
     {% for device in devices %}
     <div class="device-card" data-search="{{ device.mac }} {{ device.hostname or '' }}">
+      {% if devices|length >= 2 %}
+      <label class="batch-select">
+        <input type="checkbox" class="batch-check" name="mac" value="{{ device.mac }}" form="batch-form">
+        {{ t("batch.select_label") }}
+      </label>
+      {% endif %}
       <div class="device-mac">{{ device.mac }}</div>
+      {% if device.serial %}<div class="device-meta">Serial {{ device.serial }}</div>{% endif %}
       <div class="device-meta">{{ device.cpu }} · {{ device.ram }} GB RAM · {{ device.disk }}</div>
       <div class="device-age">{{ t("dashboard.since") }} {{ device.registered_at|local_time }}</div>
       <div class="device-actions">
@@ -34,6 +47,49 @@
 
     document.getElementById('search').addEventListener('input', applySearchFilter);
 
+    // Die Auswahl muss das Neuladen der Karten (alle 12 s) überstehen.
+    var selected = new Set();
+
+    function batchBoxes() {
+      return Array.from(document.querySelectorAll('#device-cards .batch-check'));
+    }
+
+    function updateBatchBar() {
+      var boxes = batchBoxes();
+      var present = new Set(boxes.map(function (box) { return box.value; }));
+      selected.forEach(function (mac) { if (!present.has(mac)) { selected.delete(mac); } });
+      boxes.forEach(function (box) {
+        box.checked = selected.has(box.value);
+        box.closest('.device-card').classList.toggle('device-card-selected', box.checked);
+      });
+      document.getElementById('batch-form').hidden = boxes.length < 2;
+      document.getElementById('batch-count').textContent = selected.size;
+      document.getElementById('batch-button').disabled = selected.size < 2;
+      document.getElementById('batch-all').checked = boxes.length > 0 && selected.size === boxes.length;
+    }
+
+    document.getElementById('device-cards').addEventListener('change', function (event) {
+      if (!event.target.classList.contains('batch-check')) { return; }
+      if (event.target.checked) { selected.add(event.target.value); } else { selected.delete(event.target.value); }
+      updateBatchBar();
+    });
+
+    // "Alle auswählen" betrifft nur die Karten, die die Suche gerade zeigt.
+    document.getElementById('batch-all').addEventListener('change', function (event) {
+      batchBoxes().forEach(function (box) {
+        if (box.closest('.device-card').style.display === 'none') { return; }
+        if (event.target.checked) { selected.add(box.value); } else { selected.delete(box.value); }
+      });
+      updateBatchBar();
+    });
+
+    // Nach "Zurück" stellt der Browser Häkchen wieder her - übernehmen.
+    window.addEventListener('pageshow', function () {
+      batchBoxes().forEach(function (box) { if (box.checked) { selected.add(box.value); } });
+      updateBatchBar();
+    });
+    updateBatchBar();
+
     setInterval(function () {
       fetch(window.location.href)
         .then(function (resp) { return resp.text(); })
@@ -43,6 +99,7 @@
           if (fresh) {
             document.getElementById('device-cards').innerHTML = fresh.innerHTML;
             applySearchFilter();
+            updateBatchBar();
           }
         })
         .catch(function () { /* stiller Retry beim nächsten Intervall */ });

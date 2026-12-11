@@ -35,6 +35,16 @@ required.
 - **Bilingual UI** (German/English), switchable via a single config
   variable — see [Configuration](#configuration) below
 
+## Batch approval
+
+Several machines booting at the same time? Tick them on the dashboard and approve
+them in one step: one profile and one set of options for all, only the hostname
+differs. Hostnames are pre-filled from the serial number or UUID, and UEFI/BIOS
+is still detected per device.
+
+![Select devices](docs/images-en/04a-Dashboard-Batch-Selection-en.png)
+![Batch approval](docs/images-en/06a-Batch-Approval-en.png)
+
 ## Requirements
 
 - A running FAI server (`fai-server`/`fai-client`/`fai-quickstart`,

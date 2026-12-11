@@ -618,3 +618,52 @@ main {
   color: inherit;
   text-decoration: underline;
 }
+
+.batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.batch-bar[hidden] { display: none; }
+
+.batch-bar .button { margin-top: 0; width: auto; }
+
+.batch-bar .button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.batch-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.device-card-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.batch-form { max-width: none; }
+
+.batch-form select { max-width: 400px; }
+
+.batch-table input { width: 100%; min-width: 220px; }
+
+.batch-table td { vertical-align: top; }
+
+.batch-actions .button { width: auto; margin-top: 0; }
+
+.batch-actions a { color: var(--accent); }
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
